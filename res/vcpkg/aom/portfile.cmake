@@ -31,6 +31,26 @@ else()
     )
 endif()
 
+# NASM 3 documents the same multipass option as -Oflags instead of -Ox.
+vcpkg_replace_string(
+    "${SOURCE_PATH}/build/cmake/aom_optimization.cmake"
+    [[execute_process(COMMAND ${CMAKE_ASM_NASM_COMPILER} -hf
+                  OUTPUT_VARIABLE nasm_helptext)]]
+    [[execute_process(COMMAND ${CMAKE_ASM_NASM_COMPILER} -hf
+                  OUTPUT_VARIABLE nasm_helptext
+                  ERROR_VARIABLE nasm_helptext_error)
+  execute_process(COMMAND ${CMAKE_ASM_NASM_COMPILER} -h
+                  OUTPUT_VARIABLE nasm_flag_helptext
+                  ERROR_VARIABLE nasm_flag_helptext_error)
+  string(APPEND nasm_helptext
+         "${nasm_helptext_error}${nasm_flag_helptext}${nasm_flag_helptext_error}")]]
+)
+vcpkg_replace_string(
+    "${SOURCE_PATH}/build/cmake/aom_optimization.cmake"
+    [[if(NOT "${nasm_helptext}" MATCHES "-Ox")]]
+    [[if(NOT "${nasm_helptext}" MATCHES "-Ox|-Oflags")]]
+)
+
 set(aom_target_cpu "")
 if(VCPKG_TARGET_IS_UWP OR (VCPKG_TARGET_IS_WINDOWS AND VCPKG_TARGET_ARCHITECTURE MATCHES "^arm"))
     # UWP + aom's assembler files result in weirdness and build failures
